@@ -1,0 +1,61 @@
+---
+import Icon from "../../components/Icon.astro";
+import { site } from "../../config/site";
+import { findEvent } from "../../data/events";
+import Base from "../../layouts/Base.astro";
+import { store } from "../../lib/store";
+
+// Shows no names, emails or student numbers: anyone holding the link can open it.
+const saved = store().findByRef(Astro.params.ref ?? "");
+const event = findEvent(saved?.eventSlug);
+if (!saved || !event) return Astro.rewrite("/404");
+---
+
+<Base title="You're in" unlisted>
+  <div class="wrap page" data-accent={event.accent}>
+    <div class="ticket panel">
+      <span class="flag"><Icon name="check" size={30} /></span>
+      <h1>You're in!</h1>
+      <p>
+        {saved.teamName ? <><strong>{saved.teamName}</strong> is</> : "You are"} registered for {event.title}{saved.division && ` (${saved.division})`}.
+      </p>
+      <p class="ref"><span>Your reference</span><strong>{saved.ref}</strong></p>
+      <p>Take a screenshot and show it at the booth. We don't send a confirmation email.</p>
+      <p>See you {site.dateLabel}. Time to step away from the keyboard!</p>
+      <a class="key" href="/#events">See other events</a>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .ticket {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 1.2rem;
+    max-width: 36rem;
+    margin-inline: auto;
+    padding: 6.5rem clamp(1.25rem, 5vw, 3rem) 2.75rem;
+    border-radius: var(--radius-lg);
+    text-align: center;
+  }
+  .flag {
+    position: absolute;
+    top: 0;
+  }
+  h1 {
+    font-size: clamp(3rem, 9vw, 4.5rem);
+  }
+  .ref {
+    display: grid;
+    width: 100%;
+    padding: 1rem;
+    border: 2px dashed rgb(255 214 180 / 0.5);
+    border-radius: var(--radius-md);
+  }
+  .ref strong {
+    color: var(--glow);
+    font: 700 clamp(1.5rem, 6vw, 2.1rem) / 1.3 var(--ui);
+    letter-spacing: 0.04em;
+  }
+</style>

@@ -1,0 +1,175 @@
+---
+import { events, findEvent } from "../../data/events";
+import Base from "../../layouts/Base.astro";
+import { manilaTime } from "../../lib/csv";
+import { store } from "../../lib/store";
+
+if (Astro.request.method === "POST") {
+  const id = Number((await Astro.request.formData()).get("remove"));
+  if (Number.isInteger(id) && store().remove(id)) console.info(`registration removed id=${id}`);
+  return Astro.redirect(Astro.url.pathname + Astro.url.search, 303);
+}
+
+const selected = findEvent(Astro.url.searchParams.get("event") ?? "");
+const search = Astro.url.searchParams.get("q") ?? "";
+const rows = store().list({ eventSlug: selected?.slug, search });
+const counts = store().counts();
+const total = [...counts.values()].reduce((sum, n) => sum + n, 0);
+const query = new URLSearchParams({ event: selected?.slug ?? "", q: search }).toString();
+---
+
+<Base title="Registrations" unlisted>
+  <div class="wrap page">
+    <div class="head">
+      <h1>Registrations</h1>
+      <form method="post" action="/organizer/logout"><button class="key light small">Sign out</button></form>
+    </div>
+
+    <nav class="tabs" aria-label="Filter by event">
+      <a href="/organizer" aria-current={selected ? undefined : "page"}>All <b>{total}</b></a>
+      {
+        events.map((event) => (
+          <a href={`/organizer?event=${event.slug}`} aria-current={selected === event ? "page" : undefined}>
+            {event.title.split(":")[0]}
+            <b>{counts.get(event.slug) ?? 0}{event.capacity && ` / ${event.capacity}`}</b>
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="tools">
+      <form role="search" class="field">
+        {selected && <input type="hidden" name="event" value={selected.slug} />}
+        <input type="search" name="q" value={search} aria-label="Search registrations" placeholder="Name, team, student no. or reference" />
+        <button class="key small">Search</button>
+      </form>
+      <a class="key light small" href={`/organizer/export.csv?${query}`} download>Export CSV</a>
+    </div>
+
+    {
+      rows.length === 0 ? (
+        <p class="empty panel">{search ? "No entries match that search." : "No entries yet. They show up here as students register."}</p>
+      ) : (
+        <ul class="list">
+          {rows.map((row) => (
+            <li class="panel" data-accent={findEvent(row.eventSlug)?.accent}>
+              <div>
+                <h2>{row.teamName || row.participants[0]?.name}</h2>
+                <p>{findEvent(row.eventSlug)?.title ?? row.eventSlug}{row.division && `, ${row.division}`}</p>
+                <p class="hint">{row.ref}<br />{manilaTime(row.createdAt)}</p>
+              </div>
+              <ol>
+                {row.participants.map((p) => <li>{p.name} <span>{p.studentNo}</span></li>)}
+              </ol>
+              <div class="contact">
+                <p>{row.section}</p>
+                <a href={`mailto:${row.email}`}>{row.email}</a>
+                <a href={`tel:${row.phone}`}>{row.phone}</a>
+                <details>
+                  <summary>Remove entry</summary>
+                  <form method="post">
+                    <p>This deletes the entry for good and frees its slot.</p>
+                    <button class="key small" name="remove" value={row.id}>Delete {row.ref}</button>
+                  </form>
+                </details>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</Base>
+
+<style>
+  .head,
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  h1 {
+    font-size: clamp(2.4rem, 5vw, 3.5rem);
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block: 1.75rem;
+  }
+  .tabs a {
+    padding: 0.65rem 1rem;
+    border-radius: 99px;
+    background: rgb(255 236 214 / 0.12);
+    text-decoration: none;
+  }
+  .tabs b {
+    margin-left: 0.35rem;
+  }
+  .tabs a[aria-current] {
+    background: var(--fire);
+    color: #2b0309;
+  }
+  .tools .field {
+    display: flex;
+    flex: 1;
+    gap: 0.6rem;
+    max-width: 34rem;
+  }
+  .empty {
+    margin-top: 1.5rem;
+    padding: 2.5rem;
+    border-radius: var(--radius-md);
+    text-align: center;
+  }
+  .list {
+    display: grid;
+    gap: 0.9rem;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .list > li {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr 1fr;
+    gap: 1.5rem;
+    padding: 1.4rem 1.6rem;
+    border-radius: var(--radius-md);
+  }
+  h2 {
+    font: 700 1.25rem/1.3 var(--ui);
+  }
+  ol {
+    margin: 0;
+    padding-left: 1.4rem;
+  }
+  ol span {
+    margin-left: 0.35rem;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .contact {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    overflow-wrap: anywhere;
+  }
+  summary {
+    padding-block: 0.4rem;
+    color: var(--alarm);
+    cursor: pointer;
+  }
+  details form {
+    display: grid;
+    gap: 0.75rem;
+    padding-bottom: 0.4rem;
+  }
+  @media (max-width: 56rem) {
+    .list > li {
+      grid-template-columns: 1fr;
+      gap: 0.9rem;
+    }
+  }
+</style>

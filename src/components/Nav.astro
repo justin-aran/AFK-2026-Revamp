@@ -1,0 +1,172 @@
+---
+import logo from "../assets/art/afk.webp";
+import { site } from "../config/site";
+import { getPhase } from "../lib/phase";
+import Icon from "./Icon.astro";
+
+const links = [
+  ["Home", "/"],
+  ["Events", "/#events"],
+  ["About Us", "/#about"],
+  ["Contact", "/#contact"],
+];
+const open = getPhase() === "open";
+---
+
+<header class="nav"><div class="wrap">
+  <a class="brand" href="/"><img src={logo.src} width="40" height="40" alt="" />{site.name}</a>
+  <nav class="links" aria-label="Main">
+    {links.map(([label, href]) => <a href={href}>{label}</a>)}
+  </nav>
+  <div class="end">
+    {
+      open ? (
+        <a class="key small" href="/#events">Register</a>
+      ) : (
+        <a class="key small" href={site.instagram} target="_blank" rel="noopener">Follow us</a>
+      )
+    }
+    <button class="toggle" type="button" popovertarget="menu" aria-label="Open menu"><Icon name="menu" size={26} /></button>
+  </div>
+</div></header>
+
+<div id="menu" popover>
+  <button class="toggle" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="Close menu">
+    <Icon name="close" size={26} />
+  </button>
+  <nav aria-label="Menu">
+    {links.map(([label, href]) => <a href={href}>{label}</a>)}
+  </nav>
+</div>
+
+<script>
+  // In-page links do not reload, so the menu has to close itself.
+  const menu = document.getElementById("menu");
+  menu?.addEventListener("click", (e) => {
+    if ((e.target as Element).closest("a")) menu.hidePopover();
+  });
+</script>
+
+<style>
+  .nav {
+    position: fixed;
+    z-index: 40;
+    inset: 0 0 auto;
+    background: rgb(23 4 11 / 0.72);
+    backdrop-filter: blur(16px) saturate(1.4);
+    font-family: var(--ui);
+    font-weight: 700;
+    view-transition-name: nav;
+  }
+  .nav > .wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: var(--nav);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    color: var(--ink);
+    font-size: 1.35rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .links {
+    display: flex;
+    gap: 2rem;
+  }
+  .links a {
+    position: relative;
+    padding-block: 0.5rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .links a::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0.2rem;
+    height: 2px;
+    background: var(--fire);
+    scale: 0 1;
+    transform-origin: left;
+    transition: scale 0.3s var(--ease);
+  }
+  .links a:hover::after {
+    scale: 1;
+  }
+  .end {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .toggle {
+    display: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--glow);
+    cursor: pointer;
+  }
+  #menu {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 1.6rem;
+    border: 0;
+    background: linear-gradient(160deg, #2c0716, #a3173f 60%, #ff7a1a);
+    color: var(--ink);
+    transition:
+      opacity 0.25s,
+      display 0.25s allow-discrete,
+      overlay 0.25s allow-discrete;
+    opacity: 0;
+  }
+  #menu:popover-open {
+    opacity: 1;
+    display: grid;
+    align-content: center;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  #menu .toggle {
+    display: grid;
+    position: absolute;
+    top: 1.6rem;
+    right: 1.6rem;
+    background: rgb(23 4 11 / 0.6);
+  }
+  #menu nav {
+    display: grid;
+    gap: 0.75rem;
+  }
+  #menu a {
+    padding: 0.4rem;
+    color: var(--ink);
+    font: 700 clamp(2.6rem, 13vw, 4rem) / 1.1 var(--ui);
+    text-decoration: none;
+  }
+  @media (max-width: 23rem) {
+    .end .key {
+      display: none;
+    }
+  }
+  @media (max-width: 52rem) {
+    .links {
+      display: none;
+    }
+    .toggle {
+      display: grid;
+    }
+  }
+</style>

@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "afk", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 4321 },
+    { "name": "original", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "5050", "-d", "legacy"], "port": 5050 }
+  ]
+}

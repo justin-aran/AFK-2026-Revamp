@@ -1,0 +1,31 @@
+---
+import flower from "../assets/art/flower.webp";
+import Base from "../layouts/Base.astro";
+
+interface Props {
+  title: string;
+  text: string;
+}
+const { title, text } = Astro.props;
+---
+
+<Base title={title} unlisted>
+  <div class="wrap page">
+    <img src={flower.src} width="170" height="170" alt="" />
+    <h1>{title}</h1>
+    <p>{text}</p>
+    <a class="key" href="/">Back to home</a>
+  </div>
+</Base>
+
+<style>
+  .page {
+    display: grid;
+    justify-items: center;
+    gap: 1.2rem;
+    text-align: center;
+  }
+  h1 {
+    font-size: clamp(2.6rem, 7vw, 4.5rem);
+  }
+</style>

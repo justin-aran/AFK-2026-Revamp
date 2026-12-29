@@ -1,0 +1,204 @@
+---
+import Countdown from "../../../components/Countdown.astro";
+import Icon from "../../../components/Icon.astro";
+import Photo from "../../../components/Photo.astro";
+import Section from "../../../components/Section.astro";
+import { site } from "../../../config/site";
+import { events, findEvent } from "../../../data/events";
+import Base from "../../../layouts/Base.astro";
+import { getPhase } from "../../../lib/phase";
+import { store } from "../../../lib/store";
+
+const event = findEvent(Astro.params.slug);
+if (!event) return Astro.rewrite("/404");
+
+const phase = getPhase();
+const full = phase === "open" && store().isFull(event);
+const next = events[(events.indexOf(event) + 1) % events.length]!;
+---
+
+<Base title={event.title} description={event.summary}>
+  <div data-accent={event.accent}>
+    <div class="top">
+      <div class="title">
+        <a class="back" href="/#events"><Icon name="left" size={20} />All events</a>
+        <h1 data-words>{event.title}</h1>
+        <p class="summary">{event.summary}</p>
+        <ul class="facts">{event.facts.map((fact) => <li>{fact}</li>)}</ul>
+      </div>
+      <div class="cover" data-cover><Photo name={event.photo} alt="" sizes="(max-width: 60rem) 100vw, 50vw" eager /></div>
+    </div>
+
+    <div class="wrap body">
+      <aside>
+        {
+          phase === "open" && !full && (
+            <>
+              <h2>Registration closes in</h2>
+              <Countdown />
+              <p>Cutoff: {site.deadlineLabel}</p>
+              <a class="key" href={`/events/${event.slug}/register`}>Register</a>
+            </>
+          )
+        }
+        {
+          full && (
+            <>
+              <h2>All slots are taken</h2>
+              <p>
+                {event.title} has its {event.capacity} entries. Message us in case a slot opens up.
+              </p>
+              <a class="key" href={`mailto:${site.email}`}>Email us</a>
+            </>
+          )
+        }
+        {
+          phase === "closed" && (
+            <>
+              <h2>Registration is closed</h2>
+              <p>Entries closed on {site.deadlineLabel}. Come cheer for the players starting {site.firstDayLabel}!</p>
+            </>
+          )
+        }
+        {
+          phase === "live" && (
+            <>
+              <h2>Happening now</h2>
+              <p>AFK runs {site.dateLabel}. Check our pages for today's schedule.</p>
+              <a class="key" href={site.facebook} target="_blank" rel="noopener">See updates</a>
+            </>
+          )
+        }
+        {
+          phase === "finished" && (
+            <>
+              <h2>That's a wrap!</h2>
+              <p>{site.name} has ended. The mechanics stay here for reference. Follow us to hear about the next one.</p>
+              <a class="key" href={site.instagram} target="_blank" rel="noopener">Follow us</a>
+            </>
+          )
+        }
+      </aside>
+      <div class="sections" data-rise>
+        {event.sections.map((section, i) => <Section section={section} open={i === 0} />)}
+      </div>
+    </div>
+
+    <a class="next" href={`/events/${next.slug}`} data-accent={next.accent}>
+      <span class="wrap">
+        Next event
+        <strong>{next.title} <Icon name="right" size={40} /></strong>
+      </span>
+    </a>
+  </div>
+</Base>
+
+<style>
+  .top {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: min(46rem, 88vh);
+    padding-top: var(--nav);
+    background:
+      radial-gradient(60% 75% at 90% -12%, var(--accent-2), transparent 70%),
+      radial-gradient(60% 90% at 0% 100%, var(--accent-3), transparent 72%),
+      linear-gradient(120deg, var(--accent-deep), var(--accent));
+    color: white;
+  }
+  .title {
+    align-self: center;
+    justify-self: end;
+    width: min(100%, 40rem);
+    /* Lines up with .wrap: its gutter shrinks to nothing once the page is wider than 80rem. */
+    padding: 7rem clamp(1.25rem, 4vw, 4rem) 4rem max(0px, min(1.25rem, 41.25rem - 50vw));
+  }
+  h1 {
+    margin-top: 1.75rem;
+    color: white;
+    font-size: clamp(3rem, 5.6vw, 5.25rem);
+  }
+  .summary {
+    margin-block: 1.4rem 1.75rem;
+    font-size: 1.1875rem;
+  }
+  .cover {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .cover :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 35%;
+  }
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(2rem, 6vw, 5.5rem);
+    padding-block: clamp(3rem, 7vw, 6rem);
+  }
+  aside {
+    position: sticky;
+    top: calc(var(--nav) + 1.5rem);
+    display: grid;
+    gap: 1.3rem;
+    padding: 2rem 1.6rem 2.3rem;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, #ffe07a, #ff9a1f 55%, #ff6a2b);
+    color: #2b0309;
+    text-align: center;
+    font-weight: 700;
+  }
+  aside .key {
+    --edge: #1c0208;
+    background: linear-gradient(160deg, #a3173f, #4d0a22);
+    color: white;
+  }
+  aside h2 {
+    font-size: 2.1rem;
+  }
+  .next {
+    display: block;
+    padding-block: 3.25rem;
+    background: linear-gradient(110deg, var(--accent-deep), var(--accent) 55%, var(--accent-2) 130%);
+    color: white;
+    font: 700 1.125rem/1.4 var(--ui);
+    text-decoration: none;
+  }
+  .next span,
+  .next strong {
+    display: block;
+  }
+  .next strong {
+    font: 700 clamp(2.2rem, 5.5vw, 4.5rem) / 1.08 var(--ui);
+    letter-spacing: -0.035em;
+  }
+  .next :global(svg) {
+    display: inline;
+    vertical-align: -0.05em;
+    transition: translate 0.3s var(--ease);
+  }
+  .next:hover :global(svg) {
+    translate: 10px;
+  }
+  @media (max-width: 60rem) {
+    .top,
+    .body {
+      grid-template-columns: 1fr;
+    }
+    .top {
+      min-height: 0;
+    }
+    .title {
+      justify-self: start;
+      padding: 6.5rem 1.25rem 2.5rem;
+    }
+    .cover {
+      aspect-ratio: 4 / 3;
+    }
+    aside {
+      position: static;
+    }
+  }
+</style>

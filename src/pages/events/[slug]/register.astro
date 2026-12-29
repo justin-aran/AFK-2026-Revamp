@@ -1,0 +1,287 @@
+---
+import Field from "../../../components/Field.astro";
+import Icon from "../../../components/Icon.astro";
+import { site } from "../../../config/site";
+import { findEvent, isTeamEvent } from "../../../data/events";
+import Base from "../../../layouts/Base.astro";
+import { getPhase } from "../../../lib/phase";
+import { clientKey, registrationLimit } from "../../../lib/rate-limit";
+import { parseRegistration, type FieldErrors } from "../../../lib/registration";
+import { store } from "../../../lib/store";
+
+const event = findEvent(Astro.params.slug);
+if (!event) return Astro.rewrite("/404");
+const eventPath = `/events/${event.slug}`;
+
+// The event page explains why registration is not available.
+if (getPhase() !== "open" || store().isFull(event)) return Astro.redirect(eventPath, 303);
+
+let errors: FieldErrors = {};
+let notice = "";
+let form = new FormData();
+
+if (Astro.request.method === "POST") {
+  form = await Astro.request.formData();
+  if (!registrationLimit.allow(clientKey(Astro.request, Astro.clientAddress))) {
+    Astro.response.status = 429;
+    notice = "Too many entries from this network. Please wait ten minutes and send it again.";
+  } else {
+    const parsed = parseRegistration(event, form);
+    if (!parsed.ok) {
+      Astro.response.status = 422;
+      errors = parsed.errors;
+    } else {
+      const result = store().create(event, parsed.data);
+      if (result.ok) {
+        console.info(`registration saved event=${event.slug} ref=${result.ref}`);
+        return Astro.redirect(`/registered/${result.ref}`, 303);
+      }
+      if (result.reason === "full") return Astro.redirect(eventPath, 303);
+      Astro.response.status = 409;
+      errors[`studentNo-${result.participantIndex}`] =
+        `This student number is already registered${event.divisions ? " for this game" : " for this event"}.`;
+    }
+  }
+}
+
+const value = (name: string) => {
+  const entry = form.get(name);
+  return typeof entry === "string" ? entry : "";
+};
+const team = isTeamEvent(event);
+const errorCount = Object.keys(errors).length;
+const people = Array.from({ length: event.team.max }, (_, i) => ({
+  i,
+  optional: i >= event.team.min,
+  title: !team ? "About you" : i === 0 ? "Team captain" : i < event.team.min ? `Member ${i + 1}` : event.slug === "esports" ? "Substitute" : `Member ${i + 1}`,
+}));
+---
+
+<Base title={`Register for ${event.title}`} unlisted>
+  <div class="wrap page narrow" data-accent={event.accent}>
+    <a class="back" href={eventPath}><Icon name="left" size={20} />{event.title}</a>
+    <h1>Join {event.title}</h1>
+    <p>Registration is open until {site.deadlineLabel}.</p>
+
+    {
+      (errorCount > 0 || notice) && (
+        <p class="alert" role="alert" tabindex="-1" id="alert">
+          {notice || `Please fix ${errorCount === 1 ? "one field" : `${errorCount} fields`} below. Nothing you typed was lost.`}
+        </p>
+      )
+    }
+
+    <form method="post" data-registration novalidate={errorCount > 0}>
+      {
+        (event.divisions || team) && (
+          <fieldset class="panel">
+            <legend>Your entry</legend>
+            {event.divisions && (
+              <div class="field">
+                <span class="label" id="division-label">{event.divisions.label}</span>
+                <div class="choices" role="radiogroup" aria-labelledby="division-label" aria-describedby={errors.division ? "division-error" : undefined}>
+                  {event.divisions.options.map((option) => (
+                    <label>
+                      <input type="radio" name="division" value={option} checked={value("division") === option} required />
+                      <span>{option}</span>
+                    </label>
+                  ))}
+                </div>
+                {errors.division && <p class="error" id="division-error">{errors.division}</p>}
+              </div>
+            )}
+            {team && <Field name="teamName" label="Team name" value={value("teamName")} error={errors.teamName} maxlength={60} autocomplete="off" />}
+          </fieldset>
+        )
+      }
+
+      {
+        people.map(({ i, optional, title }) => (
+          <fieldset
+            class="panel"
+            data-optional={optional && !value(`name-${i}`) && !value(`studentNo-${i}`) ? "" : undefined}
+          >
+            <legend>
+              {title}
+              {optional && <small>Optional</small>}
+            </legend>
+            <div class="pair">
+              <Field name={`name-${i}`} label="Full name" value={value(`name-${i}`)} error={errors[`name-${i}`]} required={!optional} maxlength={100} autocomplete={i === 0 ? "name" : "off"} />
+              <Field name={`studentNo-${i}`} label="Student number" hint={i === 0 ? "Like 2023-12345-MN-0" : undefined} value={value(`studentNo-${i}`)} error={errors[`studentNo-${i}`]} required={!optional} maxlength={20} autocomplete="off" />
+              {i === 0 && (
+                <>
+                  <Field name="section" label="Program, year and section" hint="Like BSIT 3-1" value={value("section")} error={errors.section} maxlength={40} autocomplete="off" />
+                  <Field name="phone" label="Mobile number" type="tel" inputmode="tel" value={value("phone")} error={errors.phone} maxlength={30} autocomplete="tel" />
+                  <Field name="email" label="Email" type="email" inputmode="email" value={value("email")} error={errors.email} maxlength={120} autocomplete="email" />
+                </>
+              )}
+            </div>
+          </fieldset>
+        ))
+      }
+      <button class="add" type="button" id="add" hidden>+ Add {event.slug === "esports" ? "a substitute" : "another member"}</button>
+
+      <div class="consent">
+        <input id="consent" type="checkbox" name="consent" value="yes" required checked={value("consent") === "yes"} aria-describedby={errors.consent ? "consent-error" : undefined} />
+        <label for="consent">
+          {team ? "My team and I agree" : "I agree"} that the {site.organizer} may use these details to run {site.name}.
+          Only the organizers can see them. To have them corrected or deleted, email {site.email}.
+        </label>
+        {errors.consent && <p class="error" id="consent-error">{errors.consent}</p>}
+      </div>
+
+      <button class="key" type="submit">Submit registration</button>
+    </form>
+  </div>
+</Base>
+
+<script>
+  document.getElementById("alert")?.focus();
+
+  // Without this script every optional row is simply visible.
+  const spare = [...document.querySelectorAll<HTMLElement>("fieldset[data-optional]")];
+  const add = document.getElementById("add");
+  if (add && spare.length > 0) {
+    for (const row of spare) row.hidden = true;
+    add.hidden = false;
+    add.addEventListener("click", () => {
+      const row = spare.shift();
+      if (!row) return;
+      row.hidden = false;
+      row.querySelector("input")?.focus();
+      add.hidden = spare.length === 0;
+    });
+  }
+
+  const form = document.querySelector<HTMLFormElement>("form[data-registration]");
+  form?.addEventListener("submit", () => {
+    form.querySelector<HTMLButtonElement>("[type=submit]")!.disabled = true;
+  });
+  // Coming back with the browser's Back button restores the page as it was left.
+  addEventListener("pageshow", () => {
+    const submit = form?.querySelector<HTMLButtonElement>("[type=submit]");
+    if (submit) submit.disabled = false;
+  });
+</script>
+
+<style>
+  .narrow {
+    max-width: 48rem;
+  }
+  h1 {
+    margin-block: 1.75rem 0.75rem;
+    font-size: clamp(2.5rem, 6vw, 4rem);
+  }
+  .alert {
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-sm);
+    background: #a11616;
+    color: white;
+    font-weight: 700;
+  }
+  form {
+    display: grid;
+    gap: 1.1rem;
+    margin-top: 2rem;
+  }
+  fieldset {
+    display: grid;
+    gap: 1.2rem;
+    min-width: 0;
+    margin: 0;
+    padding: 1.6rem;
+    border-radius: var(--radius-md);
+  }
+  fieldset[hidden] {
+    display: none;
+  }
+  legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+    font: 700 1.5rem/1.2 var(--ui);
+  }
+  legend small {
+    margin-left: 0.5rem;
+    color: var(--ink-soft);
+    font: 500 0.9375rem/1 var(--body);
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1.1rem;
+  }
+  .label {
+    font: 700 0.9375rem/1.3 var(--ui);
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .choices label {
+    position: relative;
+  }
+  .choices input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    min-height: 0;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .choices span {
+    display: block;
+    padding: 0.75rem 1.2rem;
+    border: 1.5px solid rgb(255 214 180 / 0.5);
+    border-radius: var(--radius-sm);
+  }
+  .choices input:checked + span {
+    border-color: transparent;
+    background: var(--fire);
+    color: #2b0309;
+  }
+  .choices input:focus-visible + span {
+    outline: 3px solid #8fd0ff;
+    outline-offset: 2px;
+  }
+  .add {
+    min-height: 3rem;
+    border: 2px dashed rgb(255 214 180 / 0.5);
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--glow);
+    font: 700 1rem/1 var(--ui);
+    cursor: pointer;
+  }
+  .add:hover {
+    background: rgb(255 226 200 / 0.1);
+  }
+  .add[hidden] {
+    display: none;
+  }
+  .consent {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.4rem 0.85rem;
+    margin-block: 0.75rem;
+  }
+  .consent input {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0.15rem 0 0;
+    accent-color: var(--glow);
+  }
+  .consent .error {
+    grid-column: 2;
+  }
+  .key {
+    justify-self: start;
+  }
+  .key:disabled {
+    opacity: 0.65;
+  }
+</style>

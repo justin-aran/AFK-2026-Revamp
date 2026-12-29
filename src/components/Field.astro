@@ -1,0 +1,32 @@
+---
+interface Props {
+  name: string;
+  label: string;
+  value?: string;
+  error?: string;
+  hint?: string;
+  type?: "text" | "tel" | "email" | "password";
+  required?: boolean;
+  maxlength?: number;
+  autocomplete?: "name" | "email" | "tel" | "off" | "current-password";
+  inputmode?: "text" | "tel" | "email";
+}
+const { name, label, value, error, hint, type = "text", required = true, ...rest } = Astro.props;
+const describedBy = [error && `${name}-error`, hint && `${name}-hint`].filter(Boolean).join(" ") || undefined;
+---
+
+<div class="field">
+  <label for={name}>{label}</label>
+  <input
+    id={name}
+    name={name}
+    type={type}
+    value={value}
+    required={required}
+    aria-invalid={error ? "true" : undefined}
+    aria-describedby={describedBy}
+    {...rest}
+  />
+  {hint && <p class="hint" id={`${name}-hint`}>{hint}</p>}
+  {error && <p class="error" id={`${name}-error`}>{error}</p>}
+</div>

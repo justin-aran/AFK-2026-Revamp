@@ -1,0 +1,349 @@
+@import "@fontsource-variable/urbanist/wght.css";
+
+@font-face {
+  font-family: "Magic Retro";
+  src: url("../assets/fonts/magic-retro.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Gilroy";
+  src: url("../assets/fonts/gilroy-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* Cross-page transitions replace the old slide-up event overlay. */
+@view-transition {
+  navigation: auto;
+}
+
+:root {
+  /* Night: the page ground, before and after the sunrise. */
+  --paper: #17040b;
+  --panel: rgb(255 226 200 / 0.07);
+  --ink: #fff2e2;
+  --ink-soft: #e9bfa8;
+  --line: rgb(255 214 180 / 0.18);
+  --glow: #ffb04a;
+  --alarm: #ffb3a3;
+  --fire: linear-gradient(100deg, #ffe07a, #ff9a1f 45%, #ff5a36);
+
+  --script: "Magic Retro", "Bungee", Georgia, serif;
+  --ui: "Gilroy", "Urbanist Variable", system-ui, sans-serif;
+  --body: "Urbanist Variable", system-ui, sans-serif;
+
+  --radius-lg: 1.75rem;
+  --radius-md: 1.25rem;
+  --radius-sm: 0.875rem;
+  --nav: 4.75rem;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--nav);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 1.0625rem/1.65 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  flex: 1;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--ui);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+a {
+  color: inherit;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible,
+.key.light:focus-visible {
+  outline: 3px solid #8fd0ff;
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: min(100% - 2.5rem, 80rem);
+  margin-inline: auto;
+}
+.page {
+  padding-block: 8.5rem 6rem;
+}
+.panel {
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: fixed;
+  z-index: 60;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--paper);
+  translate: 0 -200%;
+}
+.skip:focus {
+  translate: 0;
+}
+
+/* Buttons are keycaps: lit from above, and they press down. */
+.key {
+  --side: 6px;
+  --edge: #a03a06;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.4rem;
+  padding: 0.75rem 1.8rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--fire);
+  color: #2b0309;
+  font: 700 1.0625rem/1.2 var(--ui);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.55),
+    0 var(--side) 0 var(--edge),
+    0 calc(var(--side) + 12px) 30px -6px rgb(255 122 26 / 0.55);
+  transition:
+    translate 0.12s,
+    box-shadow 0.12s;
+}
+/* A glint crosses the cap. */
+.key::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.65) 50%, transparent 65%);
+  translate: -110%;
+}
+.key:hover::after {
+  translate: 110%;
+  transition: translate 0.7s var(--ease);
+}
+.key:active {
+  translate: 0 var(--side);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.55),
+    0 0 0 var(--edge);
+}
+.key.light {
+  --edge: rgb(0 0 0 / 0.35);
+  background: rgb(255 236 214 / 0.14);
+  color: var(--ink);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 236 214 / 0.4),
+    0 var(--side) 0 var(--edge);
+}
+.key.small {
+  --side: 4px;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.15rem;
+  font-size: 0.9375rem;
+}
+
+/* Headlines split into words rise from behind an edge. */
+.word {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+  vertical-align: top;
+}
+.word > span {
+  display: inline-block;
+  transform-origin: 0 100%;
+}
+
+/* Drifting light behind the inner pages. */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(#17040b, #2c0716);
+  pointer-events: none;
+}
+.aurora i {
+  position: absolute;
+  width: 70vmax;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--tone), transparent);
+  opacity: 0.55;
+  animation: drift 22s ease-in-out infinite alternate;
+}
+.aurora i:nth-child(1) { --tone: #a81546; left: -25vmax; top: -30vmax; }
+.aurora i:nth-child(2) { --tone: #d9500b; right: -30vmax; top: 10vmax; animation-duration: 28s; }
+.aurora i:nth-child(3) { --tone: #6a1560; left: 10vmax; bottom: -45vmax; animation-duration: 34s; }
+@keyframes drift {
+  to {
+    transform: translate(12vmax, 9vmax) scale(1.2);
+  }
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 700 0.9375rem/1.2 var(--ui);
+}
+.facts li {
+  padding: 0.45rem 0.8rem;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+/* From the triangles of the AFK logo. The first two sit under white text; 2 and 3 are the glow. */
+[data-accent="green"] { --accent: #0f7a38; --accent-deep: #053c26; --accent-2: #7fbf1f; --accent-3: #046b6b; --accent-text: #7fe3a0; }
+[data-accent="pink"] { --accent: #c2257f; --accent-deep: #4c0a4a; --accent-2: #ff7a5c; --accent-3: #5a1ba8; --accent-text: #ff9fd2; }
+[data-accent="blue"] { --accent: #1557d0; --accent-deep: #0b1f6b; --accent-2: #12b0e0; --accent-3: #5a2bd0; --accent-text: #9cc6ff; }
+[data-accent="red"] { --accent: #c81e1e; --accent-deep: #5c0720; --accent-2: #ff8a1f; --accent-3: #8a0f5a; --accent-text: #ffa79a; }
+[data-accent="maroon"] { --accent: #8f1238; --accent-deep: #33051c; --accent-2: #e0662a; --accent-3: #5a1277; --accent-text: #ffaac0; }
+[data-accent="orange"] { --accent: #c04408; --accent-deep: #5c1405; --accent-2: #ffc02e; --accent-3: #b01345; --accent-text: #ffb98a; }
+
+/* A flag from the banderitas. */
+.flag {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 4.5rem;
+  padding-bottom: 0.75rem;
+  background: var(--accent);
+  color: white;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  transform-origin: top;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 1.1rem 0.4rem 0.8rem;
+  border-radius: 99px;
+  background: rgb(255 236 214 / 0.14);
+  color: var(--ink);
+  font: 700 0.9375rem/1 var(--ui);
+  text-decoration: none;
+}
+.back svg {
+  transition: translate 0.2s;
+}
+.back:hover svg {
+  translate: -4px;
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+}
+.field label {
+  font: 700 0.9375rem/1.3 var(--ui);
+}
+.field input,
+.field select {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6rem 0.95rem;
+  border: 1.5px solid rgb(255 214 180 / 0.5);
+  border-radius: var(--radius-sm);
+  background: rgb(23 4 11 / 0.55);
+}
+.field input:focus,
+.field select:focus {
+  border-color: var(--glow);
+  outline: 3px solid rgb(255 176 74 / 0.35);
+  outline-offset: 0;
+}
+.field [aria-invalid="true"] {
+  border-color: var(--alarm);
+  background: rgb(200 30 30 / 0.25);
+}
+.hint {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+.error {
+  color: var(--alarm);
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+/* Still by default. public/motion-boot.js adds .motion unless the visitor prefers calm. */
+html:not(.motion) {
+  scroll-behavior: auto;
+}
+html:not(.motion) *,
+html:not(.motion) *::before,
+html:not(.motion) *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

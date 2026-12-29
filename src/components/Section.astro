@@ -1,0 +1,102 @@
+---
+import type { Section } from "../data/events";
+import Icon from "./Icon.astro";
+
+interface Props {
+  section: Section;
+  open: boolean;
+}
+const { section, open } = Astro.props;
+---
+
+<details open={open}>
+  <summary>{section.label}<Icon name="down" /></summary>
+  {
+    "items" in section ? (
+      <ul>{section.items.map((item) => <li>{item}</li>)}</ul>
+    ) : (
+      <table>
+        <thead class="sr-only"><tr><th>Criterion</th><th>Weight</th></tr></thead>
+        <tbody>
+          {section.criteria.map(([name, percent]) => (
+            <tr>
+              <th scope="row">{name}<span class="bar" data-bar style={`width: ${percent}%`} /></th>
+              <td>{percent}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+</details>
+
+<style>
+  details {
+    border-bottom: 1.5px solid var(--line);
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 0.35s var(--ease),
+      content-visibility 0.35s allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.35rem 0;
+    color: var(--accent-text);
+    font: 700 1.4rem/1.3 var(--ui);
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary :global(svg) {
+    flex: none;
+    transition: rotate 0.3s var(--ease);
+  }
+  details[open] summary :global(svg) {
+    rotate: 180deg;
+  }
+  ul {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0 0 1.75rem 1.25rem;
+    font-size: 1.125rem;
+  }
+  li::marker {
+    color: var(--accent-text);
+  }
+  table {
+    width: 100%;
+    margin-bottom: 1.75rem;
+    border-collapse: collapse;
+  }
+  tbody th {
+    width: 100%;
+    padding: 0.5rem 1rem 0.5rem 0;
+    font-weight: 600;
+    text-align: left;
+  }
+  td {
+    font: 700 1.5rem/1 var(--ui);
+    text-align: right;
+  }
+  .bar {
+    display: block;
+    height: 0.7rem;
+    margin-top: 0.35rem;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transform-origin: left;
+  }
+</style>

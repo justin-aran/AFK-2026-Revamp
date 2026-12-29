@@ -1,0 +1,62 @@
+---
+import Field from "../../components/Field.astro";
+import Base from "../../layouts/Base.astro";
+import { clientKey, loginLimit } from "../../lib/rate-limit";
+import { checkPassword, createSession, isOrganizerEnabled, isValidSession, SESSION_COOKIE, SESSION_SECONDS } from "../../lib/session";
+
+if (isValidSession(Astro.cookies.get(SESSION_COOKIE)?.value)) return Astro.redirect("/organizer", 303);
+
+const enabled = isOrganizerEnabled();
+let error = "";
+if (enabled && Astro.request.method === "POST") {
+  if (!loginLimit.allow(clientKey(Astro.request, Astro.clientAddress))) {
+    Astro.response.status = 429;
+    error = "Too many tries. Wait 15 minutes.";
+  } else if (checkPassword(String((await Astro.request.formData()).get("password") ?? ""))) {
+    Astro.cookies.set(SESSION_COOKIE, createSession(), {
+      path: "/organizer",
+      httpOnly: true,
+      sameSite: "strict",
+      secure: import.meta.env.PROD,
+      maxAge: SESSION_SECONDS,
+    });
+    return Astro.redirect("/organizer", 303);
+  } else {
+    console.warn("organizer sign-in failed");
+    Astro.response.status = 401;
+    error = "That password is not right.";
+  }
+}
+---
+
+<Base title="Organizer sign in" unlisted>
+  <div class="wrap page">
+    <form class="panel" method="post">
+      <h1>Organizers</h1>
+      {
+        enabled ? (
+          <>
+            <Field name="password" label="Password" type="password" error={error} autocomplete="current-password" />
+            <button class="key" type="submit">Sign in</button>
+          </>
+        ) : (
+          <p>This page is off. Set ORGANIZER_PASSWORD (12 characters or more) on the server to turn it on.</p>
+        )
+      }
+    </form>
+  </div>
+</Base>
+
+<style>
+  form {
+    display: grid;
+    gap: 1.4rem;
+    max-width: 26rem;
+    margin-inline: auto;
+    padding: 2.25rem;
+    border-radius: var(--radius-lg);
+  }
+  h1 {
+    font-size: 2.75rem;
+  }
+</style>
