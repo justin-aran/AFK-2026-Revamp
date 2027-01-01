@@ -470,11 +470,19 @@ const reels = [
     object-position: 50% 35%;
   }
   /* Stacking needs a whole card to fit on screen, or its button would never be seen. */
-  @media (min-width: 60.01rem) and (min-height: 36rem), (max-width: 60rem) and (min-height: 46rem) {
+  @media (min-width: 60.01rem) and (min-height: 36rem) and (pointer: fine) {
     :global(.motion) .stack > li {
       position: sticky;
       top: calc(var(--nav) + 0.75rem);
       padding-bottom: 12vh;
+    }
+  }
+
+  /* Phones and tablets: no endlessly turning artwork, which costs frames while scrolling. */
+  @media (max-width: 60rem), (pointer: coarse) {
+    .mark,
+    .rays {
+      animation: none;
     }
   }
 

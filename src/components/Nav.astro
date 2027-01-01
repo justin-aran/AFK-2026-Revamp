@@ -65,6 +65,13 @@ const open = getPhase() === "open";
     font-weight: 700;
     view-transition-name: nav;
   }
+  /* Blurring what passes under the bar is redone on every scroll step: phones get a solid bar. */
+  @media (max-width: 60rem), (pointer: coarse) {
+    .nav {
+      background: rgb(23 4 11 / 0.95);
+      backdrop-filter: none;
+    }
+  }
   .nav > .wrap {
     display: flex;
     align-items: center;

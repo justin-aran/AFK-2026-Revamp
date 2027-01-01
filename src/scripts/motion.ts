@@ -4,6 +4,9 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 const root = document.documentElement;
+// Phones and tablets scroll apart from the script, so anything tied to the scroll position there trails
+// the finger and stutters. They get one-off fades instead. The page styles use the opposite condition.
+const compact = matchMedia("(max-width: 60rem), (pointer: coarse)").matches;
 
 for (const button of document.querySelectorAll<HTMLButtonElement>("[data-motion-toggle]")) {
   const on = root.classList.contains("motion");
@@ -127,9 +130,16 @@ function scrolling() {
   }
 
   // Event cards stack where a whole card fits on screen (same condition as the page styles). Each photo opens from a logo triangle, and the card beneath sinks back.
-  const stacked = matchMedia("(min-width: 60.01rem) and (min-height: 36rem), (max-width: 60rem) and (min-height: 46rem)");
+  const stacked = matchMedia("(min-width: 60.01rem) and (min-height: 36rem) and (pointer: fine)");
   const cards = gsap.utils.toArray<HTMLElement>(".stack > li");
   cards.forEach((card, i) => {
+    if (compact) {
+      gsap.from(card.querySelector(".card"), {
+        autoAlpha: 0, y: 32, duration: 0.5, ease: "power2.out", clearProps: "all",
+        scrollTrigger: { trigger: card, start: "top 92%", once: true },
+      });
+      return;
+    }
     gsap.fromTo(card.querySelector(".photo"),
       { clipPath: "polygon(50% 8%, 50% 8%, 92% 88%, 8% 88%)" },
       {
@@ -164,7 +174,8 @@ function scrolling() {
       scrollTrigger: { trigger: row.parentElement, start: "top bottom", end: "bottom top", scrub: 0.4, invalidateOnRefresh: true },
     });
   });
-  if (rows.length) {
+  // The lean redraws every photo on each scroll step, too heavy for a phone.
+  if (rows.length && !compact) {
     const lean = gsap.quickTo(rows, "skewX", { duration: 0.5, ease: "power3" });
     ScrollTrigger.create({
       trigger: rows[0]!.parentElement,
