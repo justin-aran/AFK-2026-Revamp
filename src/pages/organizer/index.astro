@@ -166,6 +166,23 @@ const query = new URLSearchParams({ event: selected?.slug ?? "", q: search }).to
     gap: 0.75rem;
     padding-bottom: 0.4rem;
   }
+  /* Phones: event tabs in one row to swipe, and the search box gets a full line. */
+  @media (max-width: 40rem) {
+    .tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+    }
+    .tabs a {
+      flex: none;
+    }
+    .tools .field {
+      flex-basis: 100%;
+    }
+    .tools .field input {
+      min-width: 0;
+    }
+  }
   @media (max-width: 56rem) {
     .list > li {
       grid-template-columns: 1fr;

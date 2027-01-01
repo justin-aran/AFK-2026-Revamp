@@ -36,6 +36,13 @@ const open = getPhase() === "open";
   </button>
   <nav aria-label="Menu">
     {links.map(([label, href]) => <a href={href}>{label}</a>)}
+    {
+      open ? (
+        <a class="key" href="/#events">Register</a>
+      ) : (
+        <a class="key" href={site.instagram} target="_blank" rel="noopener">Follow us</a>
+      )
+    }
   </nav>
 </div>
 
@@ -150,11 +157,21 @@ const open = getPhase() === "open";
     display: grid;
     gap: 0.75rem;
   }
-  #menu a {
+  #menu a:not(.key) {
     padding: 0.4rem;
     color: var(--ink);
     font: 700 clamp(2.6rem, 13vw, 4rem) / 1.1 var(--ui);
     text-decoration: none;
+  }
+  #menu .key {
+    justify-self: start;
+    margin: 1rem 0.4rem 0;
+  }
+  /* Sideways phones: the whole list has to fit. */
+  @media (max-height: 34rem) {
+    #menu a:not(.key) {
+      font-size: 11svh;
+    }
   }
   @media (max-width: 23rem) {
     .end .key {

@@ -238,8 +238,15 @@ export async function createKeyboardScene(host: HTMLElement, headline: HTMLEleme
     board.position.x = narrow ? 1.75 : 0;
     camera.position.copy(direction).multiplyScalar(distance);
     camera.lookAt(0, 0, 0);
-    // Slide the picture down so the headline keeps the top of the screen.
-    camera.setViewOffset(width, height, 0, -height * (narrow ? 0.24 : 0.23), width, height);
+    // Slide the picture down so the headline keeps the top of the screen, and further if that is
+    // what it takes for the back row of keys to clear the buttons (short phones, phones held sideways).
+    camera.clearViewOffset();
+    camera.updateMatrixWorld();
+    const backEdge = (1 - new Vector3(board.position.x, KEY_HEIGHT / 2, -2.7).project(camera).y) / 2;
+    const buttons = host.parentElement!.querySelector<HTMLElement>(".night .actions");
+    const clear = buttons ? (buttons.offsetTop + buttons.offsetHeight + 22) / height : 0;
+    const shift = Math.max(narrow ? 0.24 : 0.23, clear - backEdge);
+    camera.setViewOffset(width, height, 0, -height * shift, width, height);
     camera.updateMatrixWorld();
 
     // The three letters finish side by side, facing the viewer, centered in the free space
@@ -249,7 +256,7 @@ export async function createKeyboardScene(host: HTMLElement, headline: HTMLEleme
     const free = Math.max(headline.offsetTop - top, 0);
     landedScale = Math.min(1.3, ((free / height) * visible) / 1.5, (visible * camera.aspect) / 4.7);
     const gap = 1.28 * landedScale;
-    const up = visible * (0.5 - (top + free / 2) / height + (narrow ? 0.24 : 0.23));
+    const up = visible * (0.5 - (top + free / 2) / height + shift);
     facing.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2).premultiply(camera.quaternion);
     slots.forEach((slot, i) => {
       // The view offset above has to be undone, which is what the last part of "up" does.

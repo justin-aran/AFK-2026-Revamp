@@ -571,6 +571,84 @@ const reels = [
       font-size: 1.6rem;
     }
   }
+  /* Phones: less empty sunrise before the words, five days in one row, one button per line. */
+  @media (max-width: 48rem) {
+    #about {
+      background: linear-gradient(#ffb224, #ff6a1f 3rem, #c21f3c 8rem, #5a0b26 28rem, rgb(23 4 11 / 0) 82%);
+    }
+    #about .wrap {
+      padding-top: 9rem;
+    }
+    .days {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      width: 100%;
+    }
+    .days li {
+      min-width: 0;
+      padding-inline: 0.2rem;
+    }
+    #contact .actions {
+      display: grid;
+      width: min(100% - 2.5rem, 17rem);
+      margin-inline: auto;
+    }
+    #contact .key {
+      width: 100%;
+    }
+  }
+
+  /* A phone held sideways: everything is sized by the little height there is. */
+  @media (orientation: landscape) and (max-height: 34rem) {
+    h1 {
+      font-size: min(5.4vw, 13svh);
+    }
+    .night {
+      padding-top: calc(var(--nav) + 0.5rem);
+    }
+    .where {
+      margin-top: 0.4rem;
+      font-size: 0.9375rem;
+    }
+    .night .actions {
+      margin-top: 0.8rem;
+    }
+    :global(.motion) .stage {
+      min-height: 0;
+    }
+    .morning {
+      gap: 0.6rem;
+    }
+    :global(.motion) .morning {
+      padding-bottom: 0.75rem;
+    }
+    .theme {
+      font-size: 11svh;
+    }
+    .closing p {
+      margin-bottom: 0.25rem;
+    }
+    .powered img {
+      width: 2.25rem;
+    }
+    #about .wrap {
+      padding-top: 8rem;
+    }
+    .card {
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+    .photo {
+      order: 0;
+      height: 100%;
+      min-height: 14rem;
+      aspect-ratio: auto;
+    }
+    h3 {
+      font-size: 2rem;
+    }
+  }
+
   /* Tiny phones: keep both buttons on one line, clear of the keyboard. */
   @media (max-width: 23rem) {
     .night .actions {
